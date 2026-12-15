@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ internship.title }} — InternTrust{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('intern.index') }}" class="btn btn-sm btn-outline-secondary">&larr; Back</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+                {% if internship.status == 'Approved' %}
+                    <span class="badge text-bg-success"><i class="bi bi-patch-check me-1"></i>College-reviewed</span>
+                {% else %}
+                    <span class="badge text-bg-warning">{{ internship.status }}</span>
+                {% endif %}
+                <span class="badge text-bg-light text-dark border ms-1">{{ internship.eligible_branches }}</span>
+            </div>
+            {% if match and match.score is not none %}
+                <span class="badge fs-6 text-bg-primary">Skill overlap: {{ match.score }}%</span>
+            {% endif %}
+        </div>
+
+        <h1 class="h3 fw-bold mb-1">{{ internship.title }}</h1>
+        <div class="text-muted mb-3">
+            <strong>{{ internship.company }}</strong> · {{ internship.location }} · {{ internship.duration }} · <strong>{{ internship.stipend }}</strong>
+            {% if internship.deadline %} · Apply by {{ internship.deadline }}{% endif %}
+        </div>
+
+        <p class="mb-3" style="white-space: pre-line;">{{ internship.description }}</p>
+
+        <div class="mb-3">
+            <strong class="small">Required Skills:</strong> <code>{{ internship.required_skills }}</code>
+            {% if match %}
+                <div class="small mt-1">
+                    {% if match.matched %}<span class="text-success me-2">Matched: {{ match.matched|join(', ') }}</span>{% endif %}
+                    {% if match.missing %}<span class="text-muted">Missing: {{ match.missing|join(', ') }}</span>{% endif %}
+                    <div class="form-text">Skill overlap reflects keyword overlap only, not a hiring probability.</div>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if internship.review_note %}
+            <div class="alert alert-light border small mb-3">
+                <strong>Placement Officer Note:</strong> {{ internship.review_note }}
+                <div class="text-muted mt-1">Labelled "College-reviewed" based on submitted details — never guaranteed genuine. Exercise standard caution.</div>
+            </div>
+        {% endif %}
+
+        {% if current_user.role == 'student' %}
+            <div class="d-flex flex-wrap gap-2">
+                {% if existing_app %}
+                    <span class="btn btn-secondary disabled">Already Applied ({{ existing_app.status }})</span>
+                {% else %}
+                    <form method="post" action="{{ url_for('intern.apply', internship_id=internship.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary">Apply in One Click</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.role == 'student' %}
+    <div class="card border-danger">
+        <div class="card-header text-danger fw-semibold">Report Suspicious Listing</div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('intern.report_listing', internship_id=internship.id) }}" class="d-flex flex-wrap gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input name="reason" class="form-control form-control-sm flex-grow-1" placeholder="Describe suspicious details (e.g. asked for upfront payment)..." required>
+                <button type="submit" class="btn btn-sm btn-outline-danger">Report</button>
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

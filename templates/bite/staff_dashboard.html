@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Canteen Staff Board — CampusBite{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 fw-bold mb-0">CampusBite Staff Dashboard</h1>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('bite.canteen_qr') }}" target="_blank" class="btn btn-sm btn-outline-secondary">Open Canteen QR</a>
+        <a href="{{ url_for('bite.scan') }}" class="btn btn-sm btn-outline-primary">Public Menu View</a>
+    </div>
+</div>
+
+<!-- Analytics Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Avg Pending &rarr; Ready Time</div>
+            <div class="fs-4 fw-bold">
+                {% if avg_prep_mins is not none %}{{ avg_prep_mins }} mins{% else %}N/A yet{% endif %}
+            </div>
+            <div class="small text-muted">Based on {{ ready_sample_count }} ready orders</div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card p-3 h-100">
+            <div class="small text-muted mb-2">Orders per Pickup Slot</div>
+            <div class="d-flex flex-wrap gap-2">
+                {% for s in slots %}
+                    <span class="badge text-bg-{{ 'danger' if s.is_full else 'light text-dark border' }} p-2">
+                        {{ s.start_time }} ({{ s.date }}): {{ s.booked_count }}/{{ s.capacity }}
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Live Orders Grouped by Slot -->
+<h2 class="h5 fw-bold mb-3">Live Orders by Pickup Slot</h2>
+{% for group in orders_by_slot %}
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Slot {{ group.slot.start_time }} ({{ group.slot.date }})</strong>
+            <span class="badge text-bg-{{ 'danger' if group.slot.is_full else 'success' }}">
+                {{ group.slot.booked_count }} / {{ group.slot.capacity }} booked
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Token</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Advance / Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in group.orders %}
+                        <tr>
+                            <td class="fw-bold">{{ o.token }}</td>
+                            <td class="small">
+                                {{ o.customer_name or (o.user.name if o.user else 'Walk-in') }}
+                                {% if o.is_walkin %}<span class="badge text-bg-light text-dark border">Walk-in</span>{% endif %}
+                            </td>
+                            <td class="small">
+                                {% for oi in o.items %}{{ oi.menu_item.name }}×{{ oi.quantity }}{% if not loop.last %}, {% endif %}{% endfor %}
+                            </td>
+                            <td class="small">₹{{ o.total_amount }}</td>
+                            <td>
+                                <span class="badge text-bg-{{ 'success' if o.status == 'Ready' else ('warning' if o.status in ['Pending', 'Preparing'] else 'secondary') }}">
+                                    {{ o.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for next_st in ['Preparing', 'Ready', 'Collected', 'Uncollected'] %}
+                                        {% if o.status != next_st and o.status != 'Cancelled' %}
+                                            <form method="post" action="{{ url_for('bite.staff_update_order_status', order_id=o.id) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <input type="hidden" name="status" value="{{ next_st }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-{{ 'success' if next_st == 'Ready' else ('danger' if next_st == 'Uncollected' else 'primary') }}">
+                                                    {{ next_st }}
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted small py-3">No orders in this slot yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endfor %}
+
+<!-- Walk-in Order, Menu Management, Slot Management -->
+<div class="row g-4 mt-2">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Add Manual Walk-in Order</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('bite.staff_walkin_order') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small" for="walkName">Customer Label</label>
+                        <input id="walkName" name="customer_name" class="form-control form-control-sm" value="Counter Walk-in">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="walkSlot">Pickup Slot</label>
+                        <select id="walkSlot" name="slot_id" class="form-select form-select-sm" required>
+                            {% for s in slots %}
+                                <option value="{{ s.id }}" {% if s.is_full %}disabled{% endif %}>
+                                    {{ s.start_time }} ({{ s.remaining }} left)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small" for="walkItem">Menu Item</label>
+                            <select id="walkItem" name="menu_item_id" class="form-select form-select-sm" required>
+                                {% for m in menu_items %}
+                                    {% if m.is_available %}
+                                        <option value="{{ m.id }}">{{ m.name }} (₹{{ m.price }})</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small" for="walkQty">Qty</label>
+                            <input id="walkQty" type="number" name="quantity" value="1" min="1" max="10" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Issue Walk-in Token</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Manage Menu Items</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('bite.staff_create_menu') }}" class="row g-2 mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-6"><input name="name" class="form-control form-control-sm" placeholder="Item name" required></div>
+                    <div class="col-3"><input name="price" type="number" min="1" class="form-control form-control-sm" placeholder="₹" required></div>
+                    <div class="col-3"><button type="submit" class="btn btn-sm btn-primary w-100">Add</button></div>
+                    <input type="hidden" name="category" value="Meals">
+                </form>
+                <div class="list-group list-group-flush">
+                    {% for m in menu_items %}
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center small">
+                            <span>{{ m.name }} (₹{{ m.price }})</span>
+                            <form method="post" action="{{ url_for('bite.staff_toggle_menu', item_id=m.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-{{ 'success' if m.is_available else 'secondary' }}">
+                                    {{ 'Available' if m.is_available else 'Sold Out' }}
+                                </button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Manage Pickup Slots</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('bite.staff_create_slot') }}" class="row g-2 mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-5"><input name="date" type="date" value="{{ today }}" class="form-control form-control-sm" required></div>
+                    <div class="col-4"><input name="start_time" class="form-control form-control-sm" placeholder="13:00" required></div>
+                    <div class="col-3"><input name="capacity" type="number" min="1" value="10" class="form-control form-control-sm" required></div>
+                    <div class="col-12"><button type="submit" class="btn btn-sm btn-primary w-100">Add Slot</button></div>
+                </form>
+                {% for s in slots %}
+                    <form method="post" action="{{ url_for('bite.staff_update_slot', slot_id=s.id) }}" class="d-flex align-items-center justify-content-between gap-2 mb-2 small">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <span>{{ s.start_time }} ({{ s.booked_count }} booked)</span>
+                        <div class="d-flex gap-1">
+                            <input type="number" name="capacity" min="1" value="{{ s.capacity }}" class="form-control form-control-sm" style="width: 70px;">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Set</button>
+                        </div>
+                    </form>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

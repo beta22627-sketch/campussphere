@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}My Skill Profile — InternTrust{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-3">Student Skill Profile</h1>
+                <p class="small text-muted">Used only for deterministic skill-overlap calculations. Do not upload sensitive identity documents.</p>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="profSkills">Skills (comma-separated)</label>
+                        <input id="profSkills" name="skills" class="form-control" value="{{ profile.skills }}" placeholder="html, css, python, sql">
+                        <div class="form-text">Automatically normalized to lowercase for matching.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="profInterests">Career Interests</label>
+                        <input id="profInterests" name="interests" class="form-control" value="{{ profile.interests or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="profResume">Portfolio / Resume Link (optional)</label>
+                        <input id="profResume" type="url" name="resume_link" class="form-control" value="{{ profile.resume_link or '' }}" placeholder="https://...">
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Save Profile</button>
+                        <a href="{{ url_for('intern.index') }}" class="btn btn-outline-secondary">Back to Internships</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

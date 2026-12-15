@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}InternTrust — College-Reviewed Internships{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-0">InternTrust — Opportunities</h1>
+        <p class="small text-muted mb-0">
+            Approved listings are labelled <strong>College-reviewed</strong> (not guaranteed genuine). Skill overlap is a rule-based match, not a hiring probability.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if current_user.role == 'student' %}
+            <a href="{{ url_for('intern.profile') }}" class="btn btn-sm btn-outline-primary">My Skill Profile</a>
+            <a href="{{ url_for('intern.my_applications') }}" class="btn btn-sm btn-outline-secondary">My Applications</a>
+        {% endif %}
+        {% if current_user.role in ['placement_officer', 'admin'] %}
+            <a href="{{ url_for('intern.officer_dashboard') }}" class="btn btn-sm btn-primary">Officer Queue</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.role == 'student' %}
+    <div class="alert alert-light border small d-flex justify-content-between align-items-center mb-3">
+        <span>
+            <strong>Your skills:</strong>
+            {% if profile and profile.skills %}
+                <code>{{ profile.skills }}</code>
+            {% else %}
+                <span class="text-muted">None added yet</span>
+            {% endif %}
+        </span>
+        <a href="{{ url_for('intern.profile') }}" class="btn btn-sm btn-link p-0">Edit Skills</a>
+    </div>
+{% endif %}
+
+<!-- Filter Form -->
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input name="q" class="form-control form-control-sm" value="{{ filters.q }}" placeholder="Search title or company...">
+        </div>
+        <div class="col-md-2">
+            <input name="branch" class="form-control form-control-sm" value="{{ filters.branch }}" placeholder="Branch (e.g. CSE)">
+        </div>
+        <div class="col-md-2">
+            <input name="skill" class="form-control form-control-sm" value="{{ filters.skill }}" placeholder="Skill (e.g. html)">
+        </div>
+        <div class="col-md-2">
+            <input name="stipend" class="form-control form-control-sm" value="{{ filters.stipend }}" placeholder="Stipend">
+        </div>
+        <div class="col-md-2">
+            <input name="duration" class="form-control form-control-sm" value="{{ filters.duration }}" placeholder="Duration">
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-sm btn-primary">Go</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3">
+    {% for entry in cards %}
+        {% set item = entry.internship %}
+        {% set m = entry.match %}
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <span class="badge text-bg-success"><i class="bi bi-patch-check me-1"></i>College-reviewed</span>
+                        {% if m.score is not none %}
+                            <span class="badge text-bg-primary">Skill overlap: {{ m.score }}%</span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="h5 fw-bold mb-1">
+                        <a href="{{ url_for('intern.detail', internship_id=item.id) }}" class="text-decoration-none">{{ item.title }}</a>
+                    </h2>
+                    <div class="small text-muted mb-2">
+                        {{ item.company }} · {{ item.location }} · {{ item.duration }} · <strong>{{ item.stipend }}</strong>
+                    </div>
+                    <p class="small text-body-secondary mb-2">{{ item.description[:160] }}{% if item.description|length > 160 %}...{% endif %}</p>
+
+                    <div class="small mb-3">
+                        {% if m.matched %}
+                            <span class="text-success">Matched: {{ m.matched|join(', ') }}</span>
+                        {% endif %}
+                        {% if m.missing %}
+                            <span class="text-muted">{% if m.matched %} · {% endif %}Missing: {{ m.missing|join(', ') }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                        <span class="small text-muted">Branches: {{ item.eligible_branches }}</span>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('intern.detail', internship_id=item.id) }}" class="btn btn-sm btn-outline-primary">Details</a>
+                            {% if current_user.role == 'student' %}
+                                {% if entry.applied %}
+                                    <span class="badge text-bg-secondary align-self-center">Applied</span>
+                                {% else %}
+                                    <form method="post" action="{{ url_for('intern.apply', internship_id=item.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="col-12">
+            <div class="alert alert-secondary">No college-reviewed internships match these filters.</div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

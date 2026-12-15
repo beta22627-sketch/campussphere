@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Placement Officer Review — InternTrust{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Placement Officer Moderation Queue</h1>
+
+<h2 class="h5 fw-bold mb-2">Pending Listings ({{ pending|length }})</h2>
+{% for entry in pending %}
+    {% set item = entry.item %}
+    {% set flags = entry.flags %}
+    <div class="card mb-3 {% if flags %}border-warning{% endif %}">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h3 class="h5 fw-bold mb-0">{{ item.title }}</h3>
+                    <div class="small text-muted">
+                        {{ item.company }} · Stipend: {{ item.stipend }} · Branches: {{ item.eligible_branches }}
+                        · Skills: <code>{{ item.required_skills }}</code>
+                    </div>
+                    <div class="small text-muted">
+                        Website: {{ item.company_website or 'None provided' }} · Contact: {{ item.contact_email or 'None provided' }}
+                    </div>
+                </div>
+                <span class="badge text-bg-warning">Pending Review</span>
+            </div>
+
+            <p class="small mb-2">{{ item.description }}</p>
+
+            {% if flags %}
+                <div class="alert alert-warning py-2 small mb-3">
+                    <strong>Automated Scam-Risk Heuristic Warnings (not proof):</strong>
+                    <ul class="mb-0 mt-1">
+                        {% for f in flags %}<li>{{ f }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                <div class="alert alert-success py-1 small mb-3">No heuristic red flags triggered. Still verify details below.</div>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('intern.officer_review', internship_id=item.id) }}" class="border-top pt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="d-flex flex-wrap gap-3 mb-2 small">
+                    <label class="form-check-label">
+                        <input type="checkbox" name="chk_company" value="1" class="form-check-input me-1"> Company details present
+                    </label>
+                    <label class="form-check-label">
+                        <input type="checkbox" name="chk_no_fee" value="1" class="form-check-input me-1"> No upfront payment demanded
+                    </label>
+                    <label class="form-check-label">
+                        <input type="checkbox" name="chk_stipend" value="1" class="form-check-input me-1"> Clear stipend &amp; eligibility
+                    </label>
+                </div>
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-7">
+                        <input name="review_note" class="form-control form-control-sm" placeholder="Review note (required if Rejecting)">
+                    </div>
+                    <div class="col-md-5 d-flex gap-2">
+                        <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-success">Approve (College-reviewed)</button>
+                        <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+{% else %}
+    <div class="alert alert-secondary mb-4">No pending internship submissions.</div>
+{% endfor %}
+
+<h2 class="h5 fw-bold mt-4 mb-2">Suspicious Listing Reports ({{ reports|length }})</h2>
+<div class="card mb-4">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Listing</th>
+                    <th>Reported By</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reports %}
+                    <tr>
+                        <td class="small fw-semibold">{{ r.internship.title }} ({{ r.internship.company }})</td>
+                        <td class="small">{{ r.reporter.name }}</td>
+                        <td class="small">{{ r.reason }}</td>
+                        <td><span class="badge text-bg-{{ 'danger' if r.status == 'Open' else 'secondary' }}">{{ r.status }}</span></td>
+                        <td>
+                            {% if r.status == 'Open' %}
+                                <form method="post" action="{{ url_for('intern.resolve_report', report_id=r.id) }}" class="d-flex gap-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" name="action" value="suspend" class="btn btn-sm btn-danger">Suspend Listing</button>
+                                    <button type="submit" name="action" value="dismiss" class="btn btn-sm btn-outline-secondary">Mark Reviewed</button>
+                                </form>
+                            {% else %}
+                                <span class="small text-muted">Reviewed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-center text-muted small py-3">No reports submitted.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h2 class="h5 fw-bold mb-2">All Listings &amp; Applicants</h2>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Company</th>
+                    <th>Status</th>
+                    <th>Applicants</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in all_listings %}
+                    <tr>
+                        <td>{{ item.title }}</td>
+                        <td class="small">{{ item.company }}</td>
+                        <td><span class="badge text-bg-{{ 'success' if item.status == 'Approved' else ('danger' if item.status == 'Rejected' else 'warning') }}">{{ item.status }}</span></td>
+                        <td><a href="{{ url_for('intern.applicants', internship_id=item.id) }}" class="btn btn-sm btn-outline-primary">View ({{ item.applications|length }})</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

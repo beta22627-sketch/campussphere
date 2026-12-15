@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}My Applications — InternTrust{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">My Internship Applications</h1>
+    <a href="{{ url_for('intern.index') }}" class="btn btn-sm btn-outline-primary">Browse Internships</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Role &amp; Company</th>
+                    <th>Stipend / Duration</th>
+                    <th>Applied On</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('intern.detail', internship_id=a.internship.id) }}" class="fw-semibold text-decoration-none">{{ a.internship.title }}</a>
+                            <div class="small text-muted">{{ a.internship.company }}</div>
+                        </td>
+                        <td class="small">{{ a.internship.stipend }} · {{ a.internship.duration }}</td>
+                        <td class="small">{{ a.applied_at.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <span class="badge text-bg-{{ 'success' if a.status in ['Selected', 'Shortlisted'] else ('danger' if a.status == 'Rejected' else 'primary') }}">
+                                {{ a.status }}
+                            </span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">You have not applied to any internships yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

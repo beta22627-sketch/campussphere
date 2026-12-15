@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.token }} — CampusBite{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Digital Pickup Token</span>
+                <span class="small text-muted">Auto-refreshes every 10s</span>
+            </div>
+            <div class="card-body text-center p-4">
+                <div class="text-muted small text-uppercase">Your Token</div>
+                <div class="token-display text-primary mb-2">{{ order.token }}</div>
+
+                <div class="mb-3">
+                    <span id="orderStatusBadge" class="badge fs-6 text-bg-{{ 'success' if order.status == 'Ready' else ('warning' if order.status in ['Pending', 'Preparing'] else 'secondary') }}">
+                        {{ order.status }}
+                    </span>
+                </div>
+
+                <div class="alert alert-light border small mb-3">
+                    <strong>Pickup Slot:</strong> {{ order.slot.start_time }} ({{ order.slot.date }}) ·
+                    <strong>Total:</strong> ₹{{ order.total_amount }} ·
+                    <strong>{{ order.payment_note }}</strong>
+                </div>
+
+                <ul class="list-group list-group-flush text-start mb-3">
+                    {% for oi in order.items %}
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>{{ oi.menu_item.name }} × {{ oi.quantity }}</span>
+                            <span>₹{{ oi.quantity * oi.unit_price }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{{ url_for('bite.scan') }}" class="btn btn-outline-primary btn-sm">Back to Menu</a>
+                    {% if order.status == 'Pending' %}
+                        <form method="post" action="{{ url_for('bite.cancel_order', order_id=order.id) }}" id="cancelOrderForm">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Cancel Order</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const badge = document.getElementById("orderStatusBadge");
+    const cancelForm = document.getElementById("cancelOrderForm");
+    const statusUrl = "{{ url_for('bite.order_status_json', order_id=order.id) }}";
+
+    function badgeClass(status) {
+        if (status === "Ready") return "badge fs-6 text-bg-success";
+        if (status === "Pending" || status === "Preparing") return "badge fs-6 text-bg-warning";
+        if (status === "Cancelled" || status === "Uncollected") return "badge fs-6 text-bg-danger";
+        return "badge fs-6 text-bg-secondary";
+    }
+
+    async function pollStatus() {
+        try {
+            const resp = await fetch(statusUrl, { headers: { "Accept": "application/json" } });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (badge && data.status) {
+                badge.textContent = data.status;
+                badge.className = badgeClass(data.status);
+                if (cancelForm && data.status !== "Pending") {
+                    cancelForm.style.display = "none";
+                }
+            }
+        } catch (err) {
+            // Ignore transient polling failures
+        }
+    }
+
+    setInterval(pollStatus, 10000);
+})();
+</script>
+{% endblock %}

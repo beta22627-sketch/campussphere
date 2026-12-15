@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}CampusSphere — Unified Campus Portal{% endblock %}
+
+{% block content %}
+<section class="hero-banner p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge text-bg-primary mb-2">Unified Campus Platform</span>
+            <h1 class="display-5 fw-bold mb-3">One campus. One login. Zero unnecessary waiting.</h1>
+            <p class="lead text-body-secondary mb-4">
+                CampusSphere connects smart canteen pickup slots, department-filtered notices and deadline calendars,
+                certificate &amp; fee tracking with opaque QR ID verification, and college-reviewed internships—all in one lightweight portal.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary btn-lg">
+                        <i class="bi bi-speedometer2 me-1"></i>Open My Dashboard
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">Sign In</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary btn-lg">Create Student / Recruiter Account</a>
+                {% endif %}
+                <a href="/bite/scan" class="btn btn-outline-secondary btn-lg">
+                    <i class="bi bi-qr-code-scan me-1"></i>Browse Canteen Menu
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 text-uppercase text-muted mb-3">Quick Demo Credentials</h2>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1"><strong>Student (CSE S5):</strong> <code>student@campus.test</code></li>
+                        <li class="mb-1"><strong>Faculty:</strong> <code>faculty@campus.test</code></li>
+                        <li class="mb-1"><strong>Canteen Staff:</strong> <code>canteen@campus.test</code></li>
+                        <li class="mb-1"><strong>Accounts Staff:</strong> <code>accounts@campus.test</code></li>
+                        <li class="mb-1"><strong>Placement Officer:</strong> <code>placement@campus.test</code></li>
+                        <li class="mb-1"><strong>Recruiter:</strong> <code>recruiter@campus.test</code></li>
+                        <li><strong>Admin:</strong> <code>admin@campus.test</code></li>
+                    </ul>
+                    <div class="form-text mt-2">See README for demo passwords. Fictional data only.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <h2 class="h4 fw-bold mb-3">Four Integrated Modules</h2>
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 module-card">
+                <div class="card-body">
+                    <div class="icon-pill text-bg-warning mb-3"><i class="bi bi-cup-hot-fill"></i></div>
+                    <h3 class="h5 fw-bold">CampusBite</h3>
+                    <p class="small text-body-secondary">
+                        Scan the canteen QR, order from live menu items, reserve a capacity-capped pickup slot, and track your digital token while paying at the counter.
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="/bite/scan" class="btn btn-sm btn-outline-primary">Open Canteen &rarr;</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 module-card">
+                <div class="card-body">
+                    <div class="icon-pill text-bg-info mb-3"><i class="bi bi-megaphone-fill"></i></div>
+                    <h3 class="h5 fw-bold">CampusHub</h3>
+                    <p class="small text-body-secondary">
+                        Personalized announcements filtered by department and semester, live deadline countdowns, change history, task tracking, and one-click <code>.ics</code> calendar reminders.
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="/hub" class="btn btn-sm btn-outline-primary">View Notices &rarr;</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 module-card">
+                <div class="card-body">
+                    <div class="icon-pill text-bg-success mb-3"><i class="bi bi-person-vcard-fill"></i></div>
+                    <h3 class="h5 fw-bold">CampusOne</h3>
+                    <p class="small text-body-secondary">
+                        Submit and track Bonafide, Fee, and Transfer certificate requests, check fee dues, and display a demonstration Digital ID with opaque QR verification.
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="/one" class="btn btn-sm btn-outline-primary">Student Services &rarr;</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 module-card">
+                <div class="card-body">
+                    <div class="icon-pill text-bg-primary mb-3"><i class="bi bi-briefcase-fill"></i></div>
+                    <h3 class="h5 fw-bold">InternTrust</h3>
+                    <p class="small text-body-secondary">
+                        College-reviewed internship feed with placement officer moderation, heuristic scam-risk warnings, transparent skill-overlap matching, and application tracking.
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="/intern" class="btn btn-sm btn-outline-primary">Explore Internships &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="card border-0 bg-body-tertiary p-4">
+    <h2 class="h4 fw-bold mb-3">How CampusSphere Works</h2>
+    <div class="row g-3 text-center text-md-start">
+        <div class="col-md-4">
+            <div class="fw-semibold mb-1"><span class="badge text-bg-primary me-2">1</span>Single Role-Aware Sign-In</div>
+            <p class="small text-body-secondary mb-0">Students, faculty, canteen, accounts, recruiters, placement officers, and admins each see only their authorized tools.</p>
+        </div>
+        <div class="col-md-4">
+            <div class="fw-semibold mb-1"><span class="badge text-bg-primary me-2">2</span>Structured Workflows</div>
+            <p class="small text-body-secondary mb-0">Slot capacity limits, certificate status timelines, notice update alerts, and internship review checklists keep records clear.</p>
+        </div>
+        <div class="col-md-4">
+            <div class="fw-semibold mb-1"><span class="badge text-bg-primary me-2">3</span>Zero-Cost Local Prototype</div>
+            <p class="small text-body-secondary mb-0">Runs offline/locally on Flask + SQLite with no paid APIs, payment gateways, or external cloud dependencies.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

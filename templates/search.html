@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Global Search — CampusSphere{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Search Results{% if q %} for "{{ q }}"{% endif %}</h1>
+
+{% if not q %}
+    <div class="alert alert-secondary">Enter a keyword in the top search bar to search notices, approved internships, and canteen menu items.</div>
+{% else %}
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Notices ({{ notices|length }})</div>
+                <div class="list-group list-group-flush">
+                    {% for n in notices %}
+                        <a href="/hub/notice/{{ n.id }}" class="list-group-item list-group-item-action">
+                            <div class="fw-semibold">{{ n.title }}</div>
+                            <div class="small text-muted">{{ n.category }} · {{ n.department or 'All Depts' }}</div>
+                        </a>
+                    {% else %}
+                        <div class="p-3 text-muted small">No matching notices.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Approved Internships ({{ internships|length }})</div>
+                <div class="list-group list-group-flush">
+                    {% for item in internships %}
+                        <a href="/intern/{{ item.id }}" class="list-group-item list-group-item-action">
+                            <div class="fw-semibold">{{ item.title }}</div>
+                            <div class="small text-muted">{{ item.company }} · {{ item.stipend }}</div>
+                        </a>
+                    {% else %}
+                        <div class="p-3 text-muted small">No matching approved internships.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Canteen Menu ({{ menu_items|length }})</div>
+                <div class="list-group list-group-flush">
+                    {% for m in menu_items %}
+                        <a href="/bite/scan" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">{{ m.name }}</div>
+                                <div class="small text-muted">{{ m.category }}</div>
+                            </div>
+                            <span class="badge text-bg-{{ 'success' if m.is_available else 'secondary' }}">₹{{ m.price }}</span>
+                        </a>
+                    {% else %}
+                        <div class="p-3 text-muted small">No matching menu items.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

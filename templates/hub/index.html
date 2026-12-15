@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}CampusHub — Notices & Deadlines{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-0">CampusHub — Notices &amp; Deadlines</h1>
+        <p class="small text-muted mb-0">
+            {% if current_user.role == 'student' %}
+                Personalized feed for {{ current_user.department or 'All Depts' }}{% if current_user.semester %} · Semester {{ current_user.semester }}{% endif %}
+            {% else %}
+                All active campus notices
+            {% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('hub.digest') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-calendar-week me-1"></i>This Week Digest
+        </a>
+        {% if current_user.role in ['faculty', 'admin'] %}
+            <a href="{{ url_for('hub.create_notice') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Publish Notice
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <label class="visually-hidden" for="hubSearch">Search notices</label>
+            <input id="hubSearch" class="form-control form-control-sm" name="q" value="{{ q_text }}" placeholder="Search notice title or text...">
+        </div>
+        <div class="col-md-3">
+            <label class="visually-hidden" for="hubCat">Category</label>
+            <select id="hubCat" class="form-select form-select-sm" name="category">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <div class="form-check">
+                <input id="hubUrgent" class="form-check-input" type="checkbox" name="urgent" value="1" {% if urgent_only %}checked{% endif %}>
+                <label class="form-check-label small" for="hubUrgent">Urgent only</label>
+            </div>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+            <a href="{{ url_for('hub.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3">
+    {% for entry in items %}
+        {% set n = entry.notice %}
+        {% set cd = entry.countdown %}
+        {% set t = entry.task %}
+        <div class="col-12">
+            <div class="card {% if n.priority == 'Urgent' %}border-danger{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            {% if n.priority == 'Urgent' %}<span class="badge text-bg-danger me-1">Urgent</span>{% endif %}
+                            <span class="badge text-bg-secondary me-1">{{ n.category }}</span>
+                            <span class="badge text-bg-light text-dark border">
+                                {{ n.department or 'All Depts' }}{% if n.semester %} · Sem {{ n.semester }}{% endif %}
+                            </span>
+                            {% if t and t.is_completed %}
+                                <span class="badge text-bg-success ms-1">Completed</span>
+                            {% endif %}
+                        </div>
+                        {% if n.deadline %}
+                            <span class="badge text-bg-{{ cd.badge }}" data-deadline-iso="{{ n.deadline.isoformat() }}">
+                                {{ cd.label }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="h5 fw-bold mb-1">
+                        <a href="{{ url_for('hub.detail', notice_id=n.id) }}"
+                           class="text-decoration-none {% if t and t.is_completed %}text-decoration-line-through text-muted{% endif %}">
+                            {{ n.title }}
+                        </a>
+                    </h2>
+                    <p class="small text-body-secondary mb-2">{{ n.body[:220] }}{% if n.body|length > 220 %}...{% endif %}</p>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top small">
+                        <div class="text-muted">
+                            Published by <strong>{{ n.author.name }}</strong>
+                            {% if n.history|length > 1 %} · <span class="text-warning-emphasis">{{ n.history|length - 1 }} edit(s)</span>{% endif %}
+                            {% if n.source_url %}
+                                · <a href="{{ n.source_url }}" target="_blank" rel="noopener">Original Source</a>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a href="{{ url_for('hub.download_ics', notice_id=n.id) }}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-calendar-plus me-1"></i>.ics
+                            </a>
+                            {% if not t %}
+                                <form method="post" action="{{ url_for('hub.toggle_task', notice_id=n.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="save">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Add to Tasks</button>
+                                </form>
+                            {% endif %}
+                            {% if not t or not t.is_completed %}
+                                <form method="post" action="{{ url_for('hub.toggle_task', notice_id=n.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="complete">
+                                    <button type="submit" class="btn btn-sm btn-success">Mark Completed</button>
+                                </form>
+                            {% else %}
+                                <form method="post" action="{{ url_for('hub.toggle_task', notice_id=n.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="reopen">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Reopen</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="col-12">
+            <div class="alert alert-secondary">No notices match your current filters.</div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

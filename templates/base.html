@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}CampusSphere{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-expand-lg border-bottom bg-body-tertiary sticky-top" aria-label="Main navigation">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('main.landing') }}">
+            <span class="badge text-bg-primary rounded-3 px-2 py-1">CS</span>
+            <span>CampusSphere</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.dashboard') }}">
+                            <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% if not current_user.is_authenticated or current_user.role in ['student', 'canteen_staff', 'admin', 'faculty'] %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/bite/scan">
+                            <i class="bi bi-cup-hot me-1"></i>CampusBite
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.role in ['student', 'faculty', 'admin'] %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/hub">
+                            <i class="bi bi-megaphone me-1"></i>CampusHub
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.role in ['student', 'faculty', 'admin', 'accounts_staff'] %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/one">
+                            <i class="bi bi-person-vcard me-1"></i>CampusOne
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.role in ['student', 'recruiter', 'placement_officer', 'admin'] %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/intern">
+                            <i class="bi bi-briefcase me-1"></i>InternTrust
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.admin_users') }}">
+                            <i class="bi bi-people me-1"></i>Users
+                        </a>
+                    </li>
+                {% endif %}
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.about') }}">About</a>
+                </li>
+            </ul>
+
+            {% if current_user.is_authenticated %}
+                <form class="d-flex me-lg-2 my-2 my-lg-0" action="{{ url_for('main.global_search') }}" method="get" role="search">
+                    <label for="globalSearchInput" class="visually-hidden">Search CampusSphere</label>
+                    <div class="input-group input-group-sm">
+                        <input id="globalSearchInput" class="form-control" type="search" name="q"
+                               value="{{ request.args.get('q', '') }}" placeholder="Search notices, jobs, food...">
+                        <button class="btn btn-outline-secondary" type="submit" aria-label="Search">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+
+            <div class="d-flex align-items-center gap-2">
+                <button id="themeToggleBtn" type="button" class="btn btn-sm btn-outline-secondary" aria-label="Toggle dark mode">
+                    <i class="bi bi-moon-stars-fill"></i> <span class="theme-label d-none d-xl-inline">Dark</span>
+                </button>
+
+                {% if current_user.is_authenticated %}
+                    <!-- Notifications Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary position-relative" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                            <i class="bi bi-bell-fill"></i>
+                            {% set unread = current_user.unread_notifications_count %}
+                            {% if unread > 0 %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ unread }}
+                                </span>
+                            {% endif %}
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end notif-dropdown p-0 shadow">
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                <strong class="small">Notifications</strong>
+                                {% if unread > 0 %}
+                                    <form method="post" action="{{ url_for('main.mark_all_notifications_read') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                            <div class="list-group list-group-flush">
+                                {% set recents = current_user.recent_notifications %}
+                                {% if recents %}
+                                    {% for n in recents %}
+                                        <form method="post" action="{{ url_for('main.mark_notification_read', notif_id=n.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit"
+                                                    class="list-group-item list-group-item-action text-start small {% if not n.is_read %}fw-semibold bg-body-secondary{% endif %}">
+                                                <div>{{ n.message }}</div>
+                                                <div class="text-muted" style="font-size: 0.72rem;">
+                                                    {{ n.created_at.strftime('%d %b, %H:%M') }}
+                                                    {% if not n.is_read %}· Unread{% endif %}
+                                                </div>
+                                            </button>
+                                        </form>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="p-3 text-center text-muted small">No notifications yet.</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User menu -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            {{ current_user.name.split()[0] }}
+                            <span class="badge text-bg-light text-dark ms-1">{{ current_user.role }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li class="dropdown-header small">
+                                {{ current_user.name }}<br>
+                                <span class="text-muted">{{ current_user.email }}</span>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.dashboard') }}">My Dashboard</a></li>
+                            {% if current_user.role == 'student' %}
+                                <li><a class="dropdown-item" href="/one/id">Digital ID</a></li>
+                                <li><a class="dropdown-item" href="/intern/profile">Skill Profile</a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{{ url_for('auth.logout') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="dropdown-item text-danger">Sign out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('auth.login') }}">Login</a>
+                    <a class="btn btn-sm btn-primary" href="{{ url_for('auth.register') }}">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mb-3" aria-live="polite">
+                {% for category, msg in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ msg }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="border-top py-3 bg-body-tertiary mt-auto">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center small text-muted gap-2">
+        <span><strong>CampusSphere</strong> · Prototype using fictional demonstration data only (₹0 local stack).</span>
+        <span>
+            <a href="{{ url_for('main.about') }}" class="text-decoration-none me-3">Honest Limitations</a>
+            <a href="/bite/scan" class="text-decoration-none">Canteen QR</a>
+        </span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My Orders — CampusBite{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">My Canteen Orders</h1>
+    <a href="{{ url_for('bite.scan') }}" class="btn btn-sm btn-primary">New Pre-Order</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Slot</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                    <tr>
+                        <td class="fw-bold">{{ o.token }}</td>
+                        <td class="small">{{ o.slot.start_time }} ({{ o.slot.date }})</td>
+                        <td class="small">
+                            {% for oi in o.items %}{{ oi.menu_item.name }}×{{ oi.quantity }}{% if not loop.last %}, {% endif %}{% endfor %}
+                        </td>
+                        <td>₹{{ o.total_amount }} ({{ o.payment_note }})</td>
+                        <td><span class="badge text-bg-{{ 'success' if o.status == 'Ready' else ('warning' if o.status in ['Pending', 'Preparing'] else 'secondary') }}">{{ o.status }}</span></td>
+                        <td><a href="{{ url_for('bite.order_status', order_id=o.id) }}" class="btn btn-sm btn-outline-primary">Track</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">No canteen orders placed yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

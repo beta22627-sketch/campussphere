@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Admin User Management — CampusSphere{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">User &amp; Role Management</h1>
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm btn-outline-secondary">Back to Dashboard</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header fw-semibold">Create New User</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('main.admin_create_user') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small" for="newName">Full Name</label>
+                        <input id="newName" class="form-control form-control-sm" name="name" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="newEmail">Email</label>
+                        <input id="newEmail" type="email" class="form-control form-control-sm" name="email" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="newPass">Password (min 6 chars)</label>
+                        <input id="newPass" type="password" class="form-control form-control-sm" name="password" minlength="6" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="newRole">Role</label>
+                        <select id="newRole" class="form-select form-select-sm" name="role" required>
+                            {% for r in roles %}
+                                <option value="{{ r }}">{{ r }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small" for="newDept">Department</label>
+                            <input id="newDept" class="form-control form-control-sm" name="department" placeholder="CSE">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" for="newSem">Semester</label>
+                            <input id="newSem" type="number" min="1" max="8" class="form-control form-control-sm" name="semester">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" for="newStuId">Student ID (optional)</label>
+                        <input id="newStuId" class="form-control form-control-sm" name="student_id" placeholder="CS2024999">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Create User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header fw-semibold">All Users ({{ users|length }})</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name / Email</th>
+                            <th>Dept / Sem</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ u.name }}</div>
+                                    <div class="small text-muted">{{ u.email }}{% if u.student_id %} · {{ u.student_id }}{% endif %}</div>
+                                </td>
+                                <td class="small">
+                                    {{ u.department or '-' }}{% if u.semester %} (S{{ u.semester }}){% endif %}
+                                </td>
+                                <td>
+                                    <form method="post" action="{{ url_for('main.admin_change_role', user_id=u.id) }}" class="d-flex gap-1">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="role" class="form-select form-select-sm" aria-label="Change role for {{ u.email }}">
+                                            {% for r in roles %}
+                                                <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Save</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    {% if u.is_active %}
+                                        <span class="badge text-bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge text-bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if u.id != current_user.id %}
+                                        <form method="post" action="{{ url_for('main.admin_toggle_user', user_id=u.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-{{ 'danger' if u.is_active else 'success' }}">
+                                                {{ 'Deactivate' if u.is_active else 'Activate' }}
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="small text-muted">Current</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

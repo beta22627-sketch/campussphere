@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ notice.title }} — CampusHub{% endblock %}
+
+{% block content %}
+<div class="mb-3 d-flex justify-content-between align-items-center">
+    <a href="{{ url_for('hub.index') }}" class="btn btn-sm btn-outline-secondary">&larr; Back to Notices</a>
+    {% if current_user.role in ['faculty', 'admin'] %}
+        <a href="{{ url_for('hub.edit_notice', notice_id=notice.id) }}" class="btn btn-sm btn-outline-primary">Edit Notice</a>
+    {% endif %}
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+                {% if notice.priority == 'Urgent' %}<span class="badge text-bg-danger me-1">Urgent</span>{% endif %}
+                <span class="badge text-bg-secondary me-1">{{ notice.category }}</span>
+                <span class="badge text-bg-light text-dark border">
+                    {{ notice.department or 'All Depts' }}{% if notice.semester %} · Sem {{ notice.semester }}{% endif %}
+                </span>
+            </div>
+            {% if notice.deadline %}
+                <span class="badge fs-6 text-bg-{{ countdown.badge }}" data-deadline-iso="{{ notice.deadline.isoformat() }}">
+                    {{ countdown.label }}
+                </span>
+            {% endif %}
+        </div>
+
+        <h1 class="h3 fw-bold mb-2">{{ notice.title }}</h1>
+        <div class="small text-muted mb-3">
+            Publisher: <strong>{{ notice.author.name }}</strong> ({{ notice.author.role }})
+            {% if notice.deadline %} · Deadline: <strong>{{ notice.deadline.strftime('%d %b %Y, %H:%M UTC') }}</strong>{% endif %}
+            {% if notice.source_url %} · <a href="{{ notice.source_url }}" target="_blank" rel="noopener">Original Notice Link</a>{% endif %}
+        </div>
+
+        <p class="mb-4" style="white-space: pre-line;">{{ notice.body }}</p>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('hub.download_ics', notice_id=notice.id) }}" class="btn btn-outline-primary">
+                <i class="bi bi-calendar-plus me-1"></i>Download Calendar Reminder (.ics)
+            </a>
+            {% if not task %}
+                <form method="post" action="{{ url_for('hub.toggle_task', notice_id=notice.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="save">
+                    <button type="submit" class="btn btn-outline-secondary">Add to My Tasks</button>
+                </form>
+            {% endif %}
+            {% if not task or not task.is_completed %}
+                <form method="post" action="{{ url_for('hub.toggle_task', notice_id=notice.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="complete">
+                    <button type="submit" class="btn btn-success">Mark Completed</button>
+                </form>
+            {% else %}
+                <span class="btn btn-success disabled">Completed</span>
+                <form method="post" action="{{ url_for('hub.toggle_task', notice_id=notice.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="reopen">
+                    <button type="submit" class="btn btn-outline-secondary">Reopen Task</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">Update History</div>
+    <ul class="list-group list-group-flush">
+        {% for h in notice.history %}
+            <li class="list-group-item small d-flex justify-content-between">
+                <span>{{ h.change_summary }} — <em>{{ h.editor.name if h.editor else 'Staff' }}</em></span>
+                <span class="text-muted">{{ h.changed_at.strftime('%d %b %Y, %H:%M') }}</span>
+            </li>
+        {% else %}
+            <li class="list-group-item small text-muted">No changes logged.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

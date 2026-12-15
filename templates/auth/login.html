@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sign In — CampusSphere{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-3">Sign in to CampusSphere</h1>
+                <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="loginEmail">Email Address</label>
+                        <input id="loginEmail" type="email" class="form-control" name="email" value="{{ email or '' }}" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="loginPassword">Password</label>
+                        <input id="loginPassword" type="password" class="form-control" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Sign In</button>
+                </form>
+                <hr>
+                <div class="small text-muted">
+                    New student or recruiter? <a href="{{ url_for('auth.register') }}">Register here</a>.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}This Week Digest — CampusHub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-0">This Week Deadline Digest</h1>
+        <p class="small text-muted mb-0">All relevant notices due within the next 7 days (including overdue items).</p>
+    </div>
+    <a href="{{ url_for('hub.index') }}" class="btn btn-sm btn-outline-secondary">All Notices</a>
+</div>
+
+<div class="card">
+    <div class="list-group list-group-flush">
+        {% for entry in items %}
+            {% set n = entry.notice %}
+            {% set cd = entry.countdown %}
+            {% set t = entry.task %}
+            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <a href="{{ url_for('hub.detail', notice_id=n.id) }}" class="fw-semibold text-decoration-none {% if t and t.is_completed %}text-decoration-line-through text-muted{% endif %}">
+                        {{ n.title }}
+                    </a>
+                    <div class="small text-muted">{{ n.category }} · Due {{ n.deadline.strftime('%d %b %Y, %H:%M') }}</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge text-bg-{{ cd.badge }}">{{ cd.label }}</span>
+                    <a href="{{ url_for('hub.download_ics', notice_id=n.id) }}" class="btn btn-sm btn-outline-primary">.ics</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="p-4 text-center text-muted small">No deadlines due this week.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

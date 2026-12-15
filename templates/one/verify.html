@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}ID Verification — CampusOne{% endblock %}
+
+{% block content %}
+<div class="alert alert-warning mb-4">
+    <strong>Demonstration only — not an official document.</strong>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        {% if digital_id and student %}
+            <div class="card border-{{ 'success' if digital_id.is_active else 'danger' }}">
+                <div class="card-header fw-bold text-bg-{{ 'success' if digital_id.is_active else 'danger' }}">
+                    <i class="bi bi-shield-check me-1"></i>
+                    Digital ID Verification: {{ 'VALID' if digital_id.is_active else 'REVOKED / INACTIVE' }}
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Name</dt>
+                        <dd class="col-sm-8">{{ student.name }}</dd>
+                        <dt class="col-sm-4">Department</dt>
+                        <dd class="col-sm-8">{{ student.department or 'N/A' }}</dd>
+                        <dt class="col-sm-4">Student ID</dt>
+                        <dd class="col-sm-8"><code>{{ student.student_id or 'N/A' }}</code></dd>
+                        <dt class="col-sm-4">Validity</dt>
+                        <dd class="col-sm-8">{{ 'Active' if digital_id.is_active else 'Inactive' }}</dd>
+                    </dl>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-danger">
+                <strong>Invalid QR Token:</strong> No student Digital ID matches this token.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

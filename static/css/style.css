@@ -1,0 +1,98 @@
+:root {
+    --cs-primary: #2563eb;
+    --cs-primary-dark: #1d4ed8;
+    --cs-accent: #0ea5e9;
+    --cs-surface-tint: rgba(37, 99, 235, 0.06);
+}
+
+[data-bs-theme="dark"] {
+    --cs-surface-tint: rgba(59, 130, 246, 0.12);
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+.hero-banner {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(14, 165, 233, 0.08) 100%);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+}
+
+.module-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    border-radius: 0.85rem;
+}
+
+.module-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.08);
+}
+
+.icon-pill {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.token-display {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.id-card-shell {
+    max-width: 420px;
+    border-radius: 1rem;
+    overflow: hidden;
+    border: 2px solid var(--bs-primary);
+}
+
+.id-card-header {
+    background: linear-gradient(135deg, #1e40af, #0284c7);
+    color: #fff;
+}
+
+.timeline-step {
+    position: relative;
+    padding-left: 1.5rem;
+    border-left: 2px solid var(--bs-border-color);
+    padding-bottom: 0.85rem;
+}
+
+.timeline-step.active {
+    border-left-color: var(--bs-primary);
+}
+
+.timeline-step::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--bs-secondary-bg);
+    border: 2px solid var(--bs-border-color);
+}
+
+.timeline-step.active::before {
+    background: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+.notif-dropdown {
+    width: 320px;
+    max-width: 92vw;
+}

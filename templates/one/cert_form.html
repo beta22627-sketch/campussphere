@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Request Certificate — CampusOne{% endblock %}
+
+{% block content %}
+<div class="alert alert-warning mb-4">
+    <strong>Demonstration only — not an official document.</strong>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-3">Request a Certificate</h1>
+                <form method="post" action="{{ url_for('one.new_certificate') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="certType">Certificate Type</label>
+                        <select id="certType" class="form-select" name="cert_type" required>
+                            {% for ct in cert_types %}
+                                <option value="{{ ct }}">{{ ct }} Certificate</option>
+                            {% endfor %}
+                        </select>
+                        <div id="tcNote" class="form-text text-warning d-none">
+                            May require additional institutional procedures.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="certPurpose">Purpose</label>
+                        <textarea id="certPurpose" class="form-control" name="purpose" rows="3"
+                                  placeholder="e.g., Internship verification, scholarship renewal, education loan..." required></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Submit Request</button>
+                        <a href="{{ url_for('one.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById("certType").addEventListener("change", function () {
+    const note = document.getElementById("tcNote");
+    note.classList.toggle("d-none", this.value !== "Transfer");
+});
+</script>
+{% endblock %}

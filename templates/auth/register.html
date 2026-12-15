@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Register — CampusSphere{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-3">Create CampusSphere Account</h1>
+                <p class="small text-muted">Students and recruiters can self-register. Institutional staff accounts are created by the Admin.</p>
+                <form method="post" action="{{ url_for('auth.register') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="regRole">Account Type</label>
+                        <select id="regRole" class="form-select" name="role" required>
+                            <option value="student">Student</option>
+                            <option value="recruiter">Recruiter</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="regName">Full Name</label>
+                        <input id="regName" class="form-control" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="regEmail">Email Address</label>
+                        <input id="regEmail" type="email" class="form-control" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="regPassword">Password (minimum 6 characters)</label>
+                        <input id="regPassword" type="password" class="form-control" name="password" minlength="6" required>
+                    </div>
+                    <div id="studentFields" class="border rounded p-3 mb-3 bg-body-tertiary">
+                        <div class="small fw-semibold mb-2">Student Academic Details</div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small" for="regDept">Department</label>
+                                <select id="regDept" class="form-select form-select-sm" name="department">
+                                    {% for d in departments %}
+                                        <option value="{{ d }}">{{ d }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small" for="regSem">Semester</label>
+                                <select id="regSem" class="form-select form-select-sm" name="semester">
+                                    {% for s in range(1, 9) %}
+                                        <option value="{{ s }}" {% if s == 5 %}selected{% endif %}>Sem {{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small" for="regStuId">Student ID (Demo)</label>
+                                <input id="regStuId" class="form-control form-control-sm" name="student_id" placeholder="CS2024099">
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.getElementById("regRole").addEventListener("change", function () {
+    const box = document.getElementById("studentFields");
+    box.style.display = this.value === "student" ? "block" : "none";
+});
+</script>
+{% endblock %}

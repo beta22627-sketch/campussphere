@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Certificate Review — CampusOne Admin{% endblock %}
+
+{% block content %}
+<div class="alert alert-warning mb-3">
+    <strong>Demonstration only — not an official document.</strong>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 fw-bold mb-0">Certificate Review Dashboard</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('one.fees') }}" class="btn btn-sm btn-outline-secondary">Manage Fees</a>
+        <form method="get" class="d-flex gap-1">
+            <select name="status" class="form-select form-select-sm" aria-label="Filter by status">
+                <option value="">All Statuses</option>
+                {% for st in statuses %}
+                    <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>App ID</th>
+                    <th>Student</th>
+                    <th>Type &amp; Purpose</th>
+                    <th>Status</th>
+                    <th>Update Status &amp; Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in requests_list %}
+                    <tr>
+                        <td><span class="badge text-bg-secondary">{{ r.application_id }}</span></td>
+                        <td class="small">
+                            <div class="fw-semibold">{{ r.student.name }}</div>
+                            <div class="text-muted">{{ r.student.department }} · {{ r.student.student_id or '-' }}</div>
+                        </td>
+                        <td class="small">
+                            <strong>{{ r.cert_type }}</strong>
+                            <div>{{ r.purpose }}</div>
+                            {% if r.cert_type == 'Transfer' %}
+                                <div class="text-warning-emphasis">May require additional institutional procedures.</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge text-bg-{{ 'success' if r.status in ['Approved', 'Ready for Collection'] else ('danger' if r.status == 'Rejected' else 'warning') }}">
+                                {{ r.status }}
+                            </span>
+                            {% if r.remarks %}
+                                <div class="small text-muted mt-1">{{ r.remarks }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{{ url_for('one.update_certificate_status', req_id=r.id) }}" class="d-flex flex-column gap-1">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="d-flex gap-1">
+                                    <select name="status" class="form-select form-select-sm" aria-label="New status for {{ r.application_id }}">
+                                        {% for st in statuses %}
+                                            <option value="{{ st }}" {% if r.status == st %}selected{% endif %}>{{ st }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                </div>
+                                <input name="remarks" class="form-control form-control-sm" placeholder="Remarks (required if Rejected)" value="{{ r.remarks or '' }}">
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No certificate requests match this filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

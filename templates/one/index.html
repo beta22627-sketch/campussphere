@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}CampusOne — Student Services{% endblock %}
+
+{% block content %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+    <i class="bi bi-info-circle-fill"></i>
+    <strong>Demonstration only — not an official document.</strong>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 fw-bold mb-0">CampusOne Student Services</h1>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('one.digital_id') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-qr-code me-1"></i>My Digital ID
+        </a>
+        <a href="{{ url_for('one.fees') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-receipt me-1"></i>Fee Status
+        </a>
+        <a href="{{ url_for('one.new_certificate') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Request Certificate
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header fw-semibold">My Certificate Requests</div>
+            <div class="card-body">
+                {% for c in certs %}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                            <div>
+                                <span class="badge text-bg-secondary me-1">{{ c.application_id }}</span>
+                                <strong>{{ c.cert_type }} Certificate</strong>
+                            </div>
+                            <span class="badge text-bg-{{ 'success' if c.status in ['Approved', 'Ready for Collection'] else ('danger' if c.status == 'Rejected' else 'warning') }}">
+                                {{ c.status }}
+                            </span>
+                        </div>
+                        <p class="small mb-2"><strong>Purpose:</strong> {{ c.purpose }}</p>
+                        {% if c.cert_type == 'Transfer' %}
+                            <div class="alert alert-light border small py-1 px-2 mb-2">
+                                <i class="bi bi-exclamation-circle me-1"></i>May require additional institutional procedures.
+                            </div>
+                        {% endif %}
+                        {% if c.remarks %}
+                            <div class="small text-muted mb-2"><strong>Office Remarks:</strong> {{ c.remarks }}</div>
+                        {% endif %}
+
+                        <!-- Timeline -->
+                        {% set steps = ['Submitted', 'Processing', 'Approved', 'Ready for Collection'] %}
+                        <div class="mt-2 pt-2 border-top">
+                            {% if c.status == 'Rejected' %}
+                                <span class="badge text-bg-danger">Timeline stopped: Rejected</span>
+                            {% else %}
+                                {% set current_idx = steps.index(c.status) if c.status in steps else 0 %}
+                                <div class="d-flex flex-wrap gap-2 small">
+                                    {% for st in steps %}
+                                        <span class="badge rounded-pill text-bg-{{ 'primary' if loop.index0 <= current_idx else 'light text-dark border' }}">
+                                            {{ loop.index }}. {{ st }}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">No certificate requests submitted yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+                <span>Fee Summary</span>
+                <a href="{{ url_for('one.fees') }}" class="small text-decoration-none">View all</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for f in fees %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong class="small">{{ f.description }}</strong>
+                            <span class="badge text-bg-{{ 'success' if f.status == 'Paid' else ('danger' if f.status == 'Overdue' else 'warning') }}">{{ f.status }}</span>
+                        </div>
+                        <div class="small text-muted">₹{{ f.amount }} · Due {{ f.due_date }}</div>
+                    </div>
+                {% else %}
+                    <div class="p-3 small text-muted">No fee records found.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

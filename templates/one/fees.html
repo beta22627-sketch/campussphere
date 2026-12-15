@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Fee Dashboard — CampusOne{% endblock %}
+
+{% block content %}
+<div class="alert alert-info mb-3">
+    <strong>Note:</strong> Fee records shown here are demonstration entries only. No real online payment processing is connected.
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">CampusOne Fee Status</h1>
+    {% if current_user.role == 'student' %}
+        <a href="{{ url_for('one.index') }}" class="btn btn-sm btn-outline-secondary">Back to Services</a>
+    {% endif %}
+</div>
+
+{% if current_user.role in ['accounts_staff', 'admin'] %}
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">Add Fee Record</div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('one.fees') }}" class="row g-2 align-items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-md-3">
+                    <label class="form-label small" for="feeStudent">Student</label>
+                    <select id="feeStudent" name="user_id" class="form-select form-select-sm" required>
+                        {% for s in students %}
+                            <option value="{{ s.id }}">{{ s.name }} ({{ s.student_id or s.email }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="feeDesc">Description</label>
+                    <input id="feeDesc" name="description" class="form-control form-control-sm" required placeholder="Lab Fee (Demo)">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="feeAmt">Amount (₹)</label>
+                    <input id="feeAmt" name="amount" type="number" min="1" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="feeDue">Due Date</label>
+                    <input id="feeDue" name="due_date" type="date" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Add Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    {% if current_user.role in ['accounts_staff', 'admin'] %}<th>Student</th>{% endif %}
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Receipt Ref</th>
+                    {% if current_user.role in ['accounts_staff', 'admin'] %}<th>Update</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in fee_records %}
+                    <tr>
+                        {% if current_user.role in ['accounts_staff', 'admin'] %}
+                            <td class="small">{{ f.student.name }}<br><span class="text-muted">{{ f.student.student_id or f.student.email }}</span></td>
+                        {% endif %}
+                        <td>{{ f.description }}</td>
+                        <td>₹{{ f.amount }}</td>
+                        <td>{{ f.due_date }}</td>
+                        <td><span class="badge text-bg-{{ 'success' if f.status == 'Paid' else ('danger' if f.status == 'Overdue' else 'warning') }}">{{ f.status }}</span></td>
+                        <td class="small">{{ f.receipt_ref or '-' }}</td>
+                        {% if current_user.role in ['accounts_staff', 'admin'] %}
+                            <td>
+                                <form method="post" action="{{ url_for('one.update_fee', fee_id=f.id) }}" class="d-flex gap-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="status" class="form-select form-select-sm" aria-label="Fee status">
+                                        {% for st in statuses %}
+                                            <option value="{{ st }}" {% if f.status == st %}selected{% endif %}>{{ st }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <input name="receipt_ref" class="form-control form-control-sm" placeholder="Receipt #" value="{{ f.receipt_ref or '' }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                                </form>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No fee records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

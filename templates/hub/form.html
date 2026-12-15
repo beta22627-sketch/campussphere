@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Notice' if notice else 'Publish Notice' }} — CampusHub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-3">{{ 'Edit Notice' if notice else 'Publish New Notice' }}</h1>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="nTitle">Title</label>
+                        <input id="nTitle" name="title" class="form-control" value="{{ notice.title if notice else '' }}" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label small" for="nCat">Category</label>
+                            <select id="nCat" name="category" class="form-select">
+                                {% for c in categories %}
+                                    <option value="{{ c }}" {% if notice and notice.category == c %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small" for="nPrio">Priority</label>
+                            <select id="nPrio" name="priority" class="form-select">
+                                {% for p in priorities %}
+                                    <option value="{{ p }}" {% if notice and notice.priority == p %}selected{% endif %}>{{ p }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small" for="nDept">Department</label>
+                            <select id="nDept" name="department" class="form-select">
+                                <option value="">All Departments</option>
+                                {% for d in departments %}
+                                    <option value="{{ d }}" {% if notice and notice.department == d %}selected{% endif %}>{{ d }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small" for="nSem">Semester</label>
+                            <select id="nSem" name="semester" class="form-select">
+                                <option value="">All Semesters</option>
+                                {% for s in range(1, 9) %}
+                                    <option value="{{ s }}" {% if notice and notice.semester == s %}selected{% endif %}>Sem {{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small" for="nDeadline">Deadline (optional)</label>
+                            <input id="nDeadline" type="datetime-local" name="deadline" class="form-control"
+                                   value="{{ notice.deadline.strftime('%Y-%m-%dT%H:%M') if notice and notice.deadline else '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small" for="nSource">Original Source URL (optional)</label>
+                            <input id="nSource" type="url" name="source_url" class="form-control"
+                                   value="{{ notice.source_url if notice and notice.source_url else '' }}" placeholder="https://...">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="nBody">Details / Action Summary</label>
+                        <textarea id="nBody" name="body" rows="5" class="form-control" required>{{ notice.body if notice else '' }}</textarea>
+                    </div>
+                    {% if notice %}
+                        <div class="mb-3">
+                            <label class="form-label small" for="nSummary">Change Summary (logged in update history)</label>
+                            <input id="nSummary" name="change_summary" class="form-control" placeholder="e.g., Extended deadline by 2 days">
+                        </div>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">{{ 'Save Changes' if notice else 'Publish Notice' }}</button>
+                        <a href="{{ url_for('hub.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

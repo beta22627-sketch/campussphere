@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CampusSphere{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Welcome, {{ current_user.name }}</h1>
+        <p class="text-muted small mb-0">
+            Role: <span class="badge text-bg-primary">{{ current_user.role }}</span>
+            {% if current_user.department %} · {{ current_user.department }}{% endif %}
+            {% if current_user.semester %} · Semester {{ current_user.semester }}{% endif %}
+            {% if current_user.student_id %} · ID {{ current_user.student_id }}{% endif %}
+        </p>
+    </div>
+    <div class="small text-muted">
+        Unread alerts: <span class="badge text-bg-{{ 'danger' if current_user.unread_notifications_count else 'secondary' }}">{{ current_user.unread_notifications_count }}</span>
+    </div>
+</div>
+
+{% if current_user.role == 'student' %}
+    <div class="row g-3">
+        <!-- Canteen Token -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+                    <span><i class="bi bi-cup-hot me-1"></i>CampusBite Token</span>
+                    <a href="/bite/scan" class="btn btn-sm btn-outline-primary">Order</a>
+                </div>
+                <div class="card-body">
+                    {% if latest_order %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fs-4 fw-bold text-primary">{{ latest_order.token }}</span>
+                            <span class="badge text-bg-info">{{ latest_order.status }}</span>
+                        </div>
+                        <div class="small text-muted mb-2">
+                            Slot: {{ latest_order.slot.start_time }} ({{ latest_order.slot.date }}) · ₹{{ latest_order.total_amount }}
+                        </div>
+                        <a href="/bite/order/{{ latest_order.id }}" class="btn btn-sm btn-primary">Track Live Status</a>
+                    {% else %}
+                        <p class="small text-muted mb-2">No active canteen orders today.</p>
+                        <a href="/bite/scan" class="btn btn-sm btn-outline-primary">Pre-order Food</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Deadlines -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+                    <span><i class="bi bi-megaphone me-1"></i>Upcoming Deadlines</span>
+                    <a href="/hub" class="btn btn-sm btn-outline-primary">All</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for item in upcoming_notices %}
+                        <a href="/hub/notice/{{ item.notice.id }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <span class="small fw-semibold {% if item.completed %}text-decoration-line-through text-muted{% endif %}">{{ item.notice.title }}</span>
+                                <span class="badge text-bg-{{ item.countdown.badge }}">{{ item.countdown.label }}</span>
+                            </div>
+                        </a>
+                    {% else %}
+                        <div class="p-3 small text-muted">No upcoming notices for your branch/semester.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Certificates & Fees -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+                    <span><i class="bi bi-person-vcard me-1"></i>CampusOne Services</span>
+                    <a href="/one" class="btn btn-sm btn-outline-primary">Open</a>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="small fw-semibold text-muted mb-1">Pending / Overdue Fees</div>
+                        {% if pending_fees %}
+                            {% for f in pending_fees %}
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span>{{ f.description }}</span>
+                                    <span class="badge text-bg-{{ 'danger' if f.status == 'Overdue' else 'warning' }}">₹{{ f.amount }} ({{ f.status }})</span>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="small text-success">No pending fee dues.</div>
+                        {% endif %}
+                    </div>
+                    <hr class="my-2">
+                    <div class="small fw-semibold text-muted mb-1">Certificate Requests</div>
+                    {% for c in recent_certs %}
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>{{ c.cert_type }} ({{ c.application_id }})</span>
+                            <span class="badge text-bg-secondary">{{ c.status }}</span>
+                        </div>
+                    {% else %}
+                        <div class="small text-muted">No certificate requests yet.</div>
+                    {% endfor %}
+                    <div class="mt-2 d-flex gap-2">
+                        <a href="/one/id" class="btn btn-sm btn-outline-secondary">Digital ID</a>
+                        <a href="/one/certificates/new" class="btn btn-sm btn-outline-primary">Request Cert</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Matched Internships -->
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+                    <span><i class="bi bi-briefcase me-1"></i>Top Matched Internships (College-Reviewed)</span>
+                    <a href="/intern" class="btn btn-sm btn-outline-primary">Browse All</a>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for entry in top_internships %}
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <strong>{{ entry.internship.title }}</strong>
+                                        {% if entry.match.score is not none %}
+                                            <span class="badge text-bg-primary">{{ entry.match.score }}% overlap</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="small text-muted mb-2">{{ entry.internship.company }} · {{ entry.internship.stipend }}</div>
+                                    <a href="/intern/{{ entry.internship.id }}" class="btn btn-sm btn-outline-primary">View &amp; Apply</a>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="col-12 small text-muted">No approved internships posted yet.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% elif current_user.role == 'canteen_staff' %}
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="card p-3"><div class="small text-muted">Pending</div><div class="fs-3 fw-bold">{{ pending_count }}</div></div></div>
+        <div class="col-md-4"><div class="card p-3"><div class="small text-muted">Preparing</div><div class="fs-3 fw-bold">{{ preparing_count }}</div></div></div>
+        <div class="col-md-4"><div class="card p-3"><div class="small text-muted">Ready for Pickup</div><div class="fs-3 fw-bold text-success">{{ ready_count }}</div></div></div>
+    </div>
+    <a href="/bite/staff" class="btn btn-primary">Open Live Canteen Staff Dashboard</a>
+
+{% elif current_user.role == 'faculty' %}
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+            <span>My Published Notices ({{ total_active_notices }} total active)</span>
+            <a href="/hub/new" class="btn btn-sm btn-primary">Publish Notice</a>
+        </div>
+        <div class="list-group list-group-flush">
+            {% for n in recent_notices %}
+                <a href="/hub/notice/{{ n.id }}" class="list-group-item list-group-item-action d-flex justify-content-between">
+                    <span>{{ n.title }}</span>
+                    <span class="badge text-bg-secondary">{{ n.category }}</span>
+                </a>
+            {% else %}
+                <div class="p-3 text-muted small">You have not published any notices yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+{% elif current_user.role == 'accounts_staff' %}
+    <div class="row g-3 mb-3">
+        <div class="col-md-6"><div class="card p-3"><div class="small text-muted">Overdue Fee Records</div><div class="fs-3 fw-bold text-danger">{{ overdue_count }}</div></div></div>
+        <div class="col-md-6"><div class="card p-3"><div class="small text-muted">Pending Fee Records</div><div class="fs-3 fw-bold text-warning">{{ pending_count }}</div></div></div>
+    </div>
+    <a href="/one/fees" class="btn btn-primary">Manage Student Fee Records</a>
+
+{% elif current_user.role == 'placement_officer' %}
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="card p-3"><div class="small text-muted">Pending Listing Reviews</div><div class="fs-3 fw-bold text-warning">{{ pending_listings|length }}</div></div></div>
+        <div class="col-md-4"><div class="card p-3"><div class="small text-muted">Approved Listings</div><div class="fs-3 fw-bold text-success">{{ approved_count }}</div></div></div>
+        <div class="col-md-4"><div class="card p-3"><div class="small text-muted">Open Scam Reports</div><div class="fs-3 fw-bold text-danger">{{ open_reports }}</div></div></div>
+    </div>
+    <a href="/intern/officer" class="btn btn-primary">Open Placement Review Queue</a>
+
+{% elif current_user.role == 'recruiter' %}
+    <div class="row g-3 mb-3">
+        <div class="col-md-6"><div class="card p-3"><div class="small text-muted">My Listings</div><div class="fs-3 fw-bold">{{ my_listings|length }}</div></div></div>
+        <div class="col-md-6"><div class="card p-3"><div class="small text-muted">Total Applicants</div><div class="fs-3 fw-bold">{{ total_applicants }}</div></div></div>
+    </div>
+    <a href="/intern/new" class="btn btn-primary me-2">Post New Internship</a>
+    <a href="/intern" class="btn btn-outline-secondary">View My Listings</a>
+
+{% elif current_user.role == 'admin' %}
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 p-3">
+                <div class="small text-muted">CampusBite Orders</div>
+                <div class="fs-3 fw-bold">{{ bite_orders_count }}</div>
+                <div class="small">{{ bite_active_orders }} active in queue</div>
+                <a href="/bite/staff" class="btn btn-sm btn-outline-primary mt-2">Canteen Board</a>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 p-3">
+                <div class="small text-muted">CampusHub Notices</div>
+                <div class="fs-3 fw-bold">{{ hub_notices_count }}</div>
+                <div class="small">Active campus notices</div>
+                <a href="/hub" class="btn btn-sm btn-outline-primary mt-2">Manage Notices</a>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 p-3">
+                <div class="small text-muted">CampusOne Requests</div>
+                <div class="fs-3 fw-bold">{{ one_certs_total }}</div>
+                <div class="small">{{ one_certs_pending }} pending certs · {{ one_fees_overdue }} overdue fees</div>
+                <a href="/one/admin/certificates" class="btn btn-sm btn-outline-primary mt-2">Review Certs</a>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 p-3">
+                <div class="small text-muted">InternTrust Listings</div>
+                <div class="fs-3 fw-bold">{{ intern_total }}</div>
+                <div class="small">{{ intern_pending }} pending · {{ intern_reports_open }} open reports</div>
+                <a href="/intern/officer" class="btn btn-sm btn-outline-primary mt-2">Review Queue</a>
+            </div>
+        </div>
+    </div>
+    <div class="card p-3 d-flex flex-row justify-content-between align-items-center">
+        <div>
+            <strong>Total Platform Accounts: {{ users_count }}</strong>
+            <div class="small text-muted">Create staff accounts, assign roles, or toggle user access.</div>
+        </div>
+        <a href="{{ url_for('main.admin_users') }}" class="btn btn-primary">Manage Users</a>
+    </div>
+{% endif %}
+{% endblock %}

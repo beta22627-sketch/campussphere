@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Post Internship — InternTrust{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-2">Submit Internship Listing</h1>
+                <p class="small text-muted mb-3">Listings remain <code>Pending</code> until reviewed by a Placement Officer. Automated scam-risk checks run on submission.</p>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small" for="iCompany">Company Name *</label>
+                            <input id="iCompany" name="company" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small" for="iTitle">Role Title *</label>
+                            <input id="iTitle" name="title" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small" for="iWebsite">Company Website</label>
+                            <input id="iWebsite" type="url" name="company_website" class="form-control" placeholder="https://company.example">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small" for="iEmail">Recruiter Contact Email</label>
+                            <input id="iEmail" type="email" name="contact_email" class="form-control" placeholder="hr@company.example">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" for="iSkills">Required Skills (comma-separated) *</label>
+                        <input id="iSkills" name="required_skills" class="form-control" placeholder="html, css, javascript" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label small" for="iBranch">Eligible Branches *</label>
+                            <input id="iBranch" name="eligible_branches" class="form-control" value="CSE, IT, ECE" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small" for="iStipend">Stipend *</label>
+                            <input id="iStipend" name="stipend" class="form-control" placeholder="₹8,000 / month" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small" for="iDur">Duration *</label>
+                            <input id="iDur" name="duration" class="form-control" placeholder="2 Months" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small" for="iLoc">Location *</label>
+                            <input id="iLoc" name="location" class="form-control" placeholder="Kochi / Remote" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" for="iDeadline">Application Deadline</label>
+                        <input id="iDeadline" type="date" name="deadline" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" for="iDesc">Role Description &amp; Responsibilities *</label>
+                        <textarea id="iDesc" name="description" rows="4" class="form-control" required></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Submit for Officer Review</button>
+                        <a href="{{ url_for('intern.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

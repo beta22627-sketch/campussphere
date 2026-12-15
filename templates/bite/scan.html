@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}CampusBite — Smart Canteen{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-0">CampusBite — Canteen Pre-Order</h1>
+        <p class="small text-muted mb-0">Less waiting. Reserve a pickup slot and <strong>pay at counter</strong> via Cash/UPI.</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('bite.my_orders') }}" class="btn btn-sm btn-outline-primary">My Orders</a>
+        {% endif %}
+        {% if current_user.is_authenticated and current_user.role in ['canteen_staff', 'admin'] %}
+            <a href="{{ url_for('bite.staff_dashboard') }}" class="btn btn-sm btn-primary">Staff Board</a>
+        {% endif %}
+        <a href="{{ url_for('bite.canteen_qr') }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-qr-code me-1"></i>Canteen QR PNG
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Menu Column -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Today's Menu (Fictional Demo Data)</span>
+                <span class="badge text-bg-light text-dark border">Pay at counter</span>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for item in menu_items %}
+                    <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+                        <div>
+                            <div class="fw-semibold">{{ item.name }}</div>
+                            <div class="small text-muted">{{ item.category }} · <strong>₹{{ item.price }}</strong></div>
+                        </div>
+                        <div>
+                            {% if item.is_available %}
+                                <form method="post" action="{{ url_for('bite.add_to_cart') }}" class="d-flex align-items-center gap-2">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="menu_item_id" value="{{ item.id }}">
+                                    <label class="visually-hidden" for="qty-{{ item.id }}">Quantity</label>
+                                    <input id="qty-{{ item.id }}" type="number" name="quantity" value="1" min="1" max="10"
+                                           class="form-control form-control-sm" style="width: 64px;">
+                                    <button type="submit" class="btn btn-sm btn-primary">Add</button>
+                                </form>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Sold Out</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="p-3 text-muted small">No menu items available.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart & Pickup Slot Column -->
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+                <span><i class="bi bi-cart3 me-1"></i>Your Cart</span>
+                {% if cart_items %}
+                    <form method="post" action="{{ url_for('bite.clear_cart') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-link btn-sm text-danger p-0">Clear</button>
+                    </form>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if cart_items %}
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for entry in cart_items %}
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small">{{ entry.item.name }}</div>
+                                    <div class="small text-muted">₹{{ entry.item.price }} × {{ entry.quantity }} = ₹{{ entry.line_total }}</div>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <form method="post" action="{{ url_for('bite.update_cart') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="menu_item_id" value="{{ entry.item.id }}">
+                                        <input type="hidden" name="action" value="dec">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Decrease quantity">-</button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('bite.update_cart') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="menu_item_id" value="{{ entry.item.id }}">
+                                        <input type="hidden" name="action" value="inc">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Increase quantity">+</button>
+                                    </form>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="d-flex justify-content-between fw-bold mb-3">
+                        <span>Total (Pay at counter)</span>
+                        <span>₹{{ cart_total }}</span>
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-3">Your cart is empty. Add items from the menu to place a pre-order.</p>
+                {% endif %}
+
+                <form method="post" action="{{ url_for('bite.place_order') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="form-label small fw-semibold" for="slotSelect">Select Pickup Slot</label>
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        {% for s in slots %}
+                            <label class="border rounded p-2 d-flex justify-content-between align-items-center {% if s.is_full %}bg-body-secondary text-muted{% endif %}">
+                                <span>
+                                    <input type="radio" name="slot_id" value="{{ s.id }}" class="form-check-input me-2"
+                                           {% if s.is_full %}disabled{% endif %} required>
+                                    <strong>{{ s.start_time }}</strong> <span class="small text-muted">({{ s.date }})</span>
+                                </span>
+                                {% if s.is_full %}
+                                    <span class="badge text-bg-danger">Full ({{ s.booked_count }}/{{ s.capacity }})</span>
+                                {% else %}
+                                    <span class="badge text-bg-success">{{ s.remaining }} left ({{ s.booked_count }}/{{ s.capacity }})</span>
+                                {% endif %}
+                            </label>
+                        {% else %}
+                            <div class="small text-muted">No pickup slots scheduled.</div>
+                        {% endfor %}
+                    </div>
+
+                    {% if current_user.is_authenticated %}
+                        <button type="submit" class="btn btn-primary w-100" {% if not cart_items %}disabled{% endif %}>
+                            Confirm Pre-Order (Pay at Counter)
+                        </button>
+                    {% else %}
+                        <a href="{{ url_for('auth.login', next='/bite/scan') }}" class="btn btn-primary w-100">
+                            Sign In to Place Order
+                        </a>
+                        <div class="form-text text-center">Browsing is public; sign in to reserve a slot &amp; get a token.</div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

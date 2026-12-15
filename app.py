@@ -21,7 +21,10 @@ def _set_sqlite_pragma(dbapi_connection, connection_record):
 
 
 def create_app(config_class=Config) -> Flask:
-    app = Flask(__name__, instance_relative_config=True)
+    if os.environ.get("VERCEL"):
+        app = Flask(__name__, instance_path="/tmp/campussphere_instance")
+    else:
+        app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
 
     os.makedirs(app.instance_path, exist_ok=True)
@@ -76,6 +79,7 @@ def create_app(config_class=Config) -> Flask:
     return app
 
 
+app = create_app()
+
 if __name__ == "__main__":
-    application = create_app()
-    application.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host="127.0.0.1", port=5000, debug=False)

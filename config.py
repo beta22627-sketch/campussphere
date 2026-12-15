@@ -2,6 +2,12 @@ import os
 
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+DEFAULT_DB_PATH = (
+    "/tmp/campussphere.db"
+    if IS_VERCEL
+    else os.path.join(BASE_DIR, "instance", "campussphere.db")
+)
 
 
 class Config:
@@ -12,7 +18,7 @@ class Config:
     )
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
-        f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'campussphere.db')}",
+        f"sqlite:///{DEFAULT_DB_PATH}",
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
